@@ -23,6 +23,15 @@ use contracts_library/smart_wallet/withdrawal_scripts/hidden_outflow_logic.{
 /// credential in `allowed_stakings` (unless that list is empty). A payout
 /// without an inline staking credential is rejected when `allowed_stakings`
 /// is non-empty. No value may leave outside `outputs`.
+///
+/// > [!CAUTION]
+/// > An empty list leaves its dimension unrestricted: with **both** lists
+/// > empty, any payout **passes vacuously** (unlike the full-address
+/// > allow-list, where an empty list forbids all payouts). Restricting only
+/// > `allowed_stakings` does not restrict who can spend the payout: anyone can
+/// > pair their own payment key with an allowed staking credential. Outputs at
+/// > `wallet`'s payment credential are exempt and the fee is not bounded;
+/// > delegate `fee_cap` as well.
 pub fn only_allowed_recipients(
   self: Transaction,
   wallet: Credential,
@@ -45,6 +54,11 @@ pub fn only_allowed_recipients(
 /// (each list left empty leaves its dimension unrestricted). No value may leave
 /// outside `outputs`, where a denied party could still collect it as a deposit
 /// refund.
+///
+/// > [!CAUTION]
+/// > Outputs at `wallet`'s payment credential are exempt, whatever their stake
+/// > credential, value or datum, and the fee is not bounded; delegate `fee_cap`
+/// > as well.
 pub fn no_denied_recipients(
   self: Transaction,
   wallet: Credential,

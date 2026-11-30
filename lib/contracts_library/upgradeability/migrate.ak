@@ -26,6 +26,17 @@ use contracts_library/upgradeability/registry.{
 ///
 /// Like `forward.validate_forward`, this asserts only about the own input, the
 /// settings UTxO, and the withdrawal key set (`ARCHITECTURE.md` §1.1).
+///
+/// > [!CAUTION]
+/// > `user_auth` must come from trusted per-UTxO state (e.g. the datum's
+/// > owner), never from the redeemer. A `Script` owner consents merely by being
+/// > withdrawn (see
+/// > [`is_authorized`](../authorization.html#is_authorized)). Where the funds
+/// > go is checked only by the registered migration script.
+///
+/// > [!WARNING]
+/// > Once consent holds, a missing settings reference input, a malformed
+/// > registry or **no registry entry for this script** fails the transaction.
 pub fn validate_upgrade(
   user_auth: Credential,
   settings_policy: PolicyId,

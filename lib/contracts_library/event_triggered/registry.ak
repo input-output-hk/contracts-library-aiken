@@ -59,6 +59,18 @@ fn node_policy(output: Output, registry_node_cs: PolicyId) -> Option<PolicyId> {
 /// *issuance* (minting) credential. Pass `outputs_of(self.inputs)` for spent
 /// nodes, `self.reference_inputs |> outputs_of` for referenced ones, or
 /// `self.outputs` for created ones.
+///
+/// > [!CAUTION]
+/// > The list may hold several policies, or none: enforce the cardinality you
+/// > need. Authenticity rests entirely on `registry_node_cs` being the genuine
+/// > core node policy. The policy is read from the node NFT's name, not from
+/// > `node.key`, and a node whose NFT is not exactly one unit of one name is
+/// > silently dropped.
+///
+/// > [!WARNING]
+/// > **Fails the transaction** if any scanned output carrying a
+/// > `registry_node_cs` token has an inline datum that is not a
+/// > `RegistryNode`, even when that node does not reference `logic`.
 pub fn governing(
   outputs: List<Output>,
   registry_node_cs: PolicyId,
@@ -75,6 +87,9 @@ pub fn governing(
 /// The same scan matching the node's **transfer**-logic field — how the
 /// transfer logic resolves the policy id it governs at runtime
 /// (09-DEVELOPING-MODULES, "Finding your own policy id").
+///
+/// > [!CAUTION]
+/// > Same caveats as [`governing`](#governing).
 pub fn governing_transfer(
   outputs: List<Output>,
   registry_node_cs: PolicyId,
@@ -89,6 +104,9 @@ pub fn governing_transfer(
 }
 
 /// The same scan matching the node's **third-party**-logic field.
+///
+/// > [!CAUTION]
+/// > Same caveats as [`governing`](#governing).
 pub fn governing_third_party(
   outputs: List<Output>,
   registry_node_cs: PolicyId,

@@ -17,6 +17,13 @@ use contracts_library/smart_wallet/withdrawal_scripts/hidden_outflow_logic.{
 
 /// Allow-list check: every payout address must be listed in `allowed` (an
 /// empty list forbids any payout), and no value may leave outside `outputs`.
+///
+/// > [!CAUTION]
+/// > Every output whose payment credential is `wallet` is exempt, whatever its
+/// > stake credential, value or datum: the spend validator must constrain
+/// > those outputs (as
+/// > [`validate_spend_continuation`](../checks.html#validate_spend_continuation)
+/// > does). The fee is not bounded either; delegate `fee_cap` as well.
 pub fn only_allowed_recipients(
   self: Transaction,
   wallet: Credential,
@@ -31,6 +38,13 @@ pub fn only_allowed_recipients(
 /// Deny-list check: no payout address may be listed in `denied` (an empty
 /// list allows any payout), and no value may leave outside `outputs`, where a
 /// denied party could still collect it as a deposit refund.
+///
+/// > [!CAUTION]
+/// > Addresses are matched **exactly**: the same payment credential with a
+/// > different stake credential (or none) is a different address and is
+/// > **not** denied. To deny by credential, use `payment_staking_list_logic`.
+/// > Outputs at `wallet`'s payment credential are exempt and the fee is not
+/// > bounded, as in [`only_allowed_recipients`](#only_allowed_recipients).
 pub fn no_denied_recipients(
   self: Transaction,
   wallet: Credential,

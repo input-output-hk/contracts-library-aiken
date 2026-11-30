@@ -29,6 +29,16 @@ pub type Delegated {
 /// What the forced logic running as `account` must validate. Fails if nothing
 /// is delegated, so a delegate built for another settings instance cannot
 /// pass vacuously.
+///
+/// > [!WARNING]
+/// > Fails the transaction if `account` is not a script, the registry cannot
+/// > be read, or **nothing** is delegated to this script.
+///
+/// > [!CAUTION]
+/// > Validate **all five** lists: forwarders admit every purpose, so an
+/// > ignored list (e.g. `mints`) passes unchecked. Explicitly reject the kinds
+/// > you don't handle. The non-empty check only rules out the case where
+/// > nothing at all is delegated.
 pub fn delegated_to(
   self: Transaction,
   settings_policy: PolicyId,
@@ -50,6 +60,12 @@ pub fn delegated_to(
 
 /// The items whose script the registry maps to `logic_hash`. Items of other
 /// credentials are skipped, not rejected: they belong to someone else.
+///
+/// > [!CAUTION]
+/// > May return all-empty lists, so a check over them **passes vacuously**,
+/// > and `registry` is trusted as given. Prefer
+/// > [`delegated_to`](#delegated_to); otherwise pass a registry from
+/// > `get_registry` and require a non-empty result.
 pub fn delegated_items(
   self: Transaction,
   registry: Registry,
@@ -82,12 +98,21 @@ pub fn delegated_items(
 /// The inputs an opt-in migration script must validate (a V1 delegates only
 /// spends; forced logic uses `delegated_to`).
 ///
-/// Fails (rejects the transaction) if `account` is not a script, the registry
-/// can't be read, or no input is delegated to this script. A delegate that
-/// validates nothing has no legitimate use, and accepting an empty set would
-/// let a delegate built for another settings instance pass vacuously: an
-/// attacker could reference that instance's settings UTxO, find no targets, and
-/// spend every forwarder unchecked.
+/// An empty set is rejected: a delegate that validates nothing has no
+/// legitimate use, and accepting it would let a delegate built for another settings instance pass
+/// vacuously: an attacker could reference that instance's settings UTxO, find
+/// no targets, and spend every forwarder unchecked.
+///
+/// > [!WARNING]
+/// > Fails the transaction if `account` is not a script, the registry can't be
+/// > read, or no input is delegated to this script.
+///
+/// > [!CAUTION]
+/// > Returns **inputs only**: mints, withdrawals, certificates and votes
+/// > mapped to this script are not listed, so use it only for opt-in
+/// > validators whose sole forwarded path is a spend (never for a forced
+/// > forwarder). It also returns inputs spent on their native paths; bind each
+/// > one to its upgrade action with [`spend_redeemer`](#spend_redeemer).
 pub fn forwarded_by(
   self: Transaction,
   settings_policy: PolicyId,
@@ -118,6 +143,11 @@ pub fn spend_redeemer(self: Transaction, ref: OutputReference) -> Option<Data> {
 /// validating. A well-formed logic script must validate *all* of them, not
 /// just one, so an attacker cannot have it check a benign input while another
 /// forwarded input is drained.
+///
+/// > [!CAUTION]
+/// > May be empty (a `list.all` over it **passes vacuously**), covers spends
+/// > only, and trusts `registry` as given. Prefer
+/// > [`forwarded_by`](#forwarded_by) / [`delegated_to`](#delegated_to).
 pub fn forwarded_inputs(
   inputs: List<Input>,
   registry: Registry,

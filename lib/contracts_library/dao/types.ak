@@ -70,6 +70,12 @@ pub type ProposalDatum {
 /// Besides the governance parameters, it publishes the sibling script hashes so
 /// the validators can resolve cross-references at runtime instead of via
 /// (cyclic) compile-time parameters.
+///
+/// > [!WARNING]
+/// > Changing `stake_validator`, `proposal_validator` or `vote_validator`
+/// > while positions, proposals or votes are live makes their cross-script
+/// > lookups **fail**: in-flight proposals can no longer be cosigned or
+/// > tallied against the old scripts.
 pub type DaoSettings {
   thresholds: ProposalThresholds,
   timings: ProposalTimingConfig,

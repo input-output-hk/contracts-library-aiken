@@ -41,6 +41,15 @@ use contracts_library/event_triggered/types.{
 }
 use contracts_library/event_triggered/vault_nft.{nft_of}
 
+/// Admit a spend of the vault UTxO at `own_ref` through `VaultDeposit`,
+/// `Redeem` or `VaultTopUp`.
+///
+/// > [!CAUTION]
+/// > `VaultDeposit` is not bound to a certificate mint here: the exact unit
+/// > principal backing a certificate is enforced by the issuance logic's
+/// > `Deposit` mode (`MintingParams.principal`), which also accepts a vault
+/// > spent with `VaultTopUp`. `VaultParams.principal` alone does not protect
+/// > deposits.
 pub fn validate(
   redeemer: VaultAction,
   datum: Option<VaultDatum>,

@@ -18,12 +18,21 @@ use cardano/assets.{AssetName, Assets, PolicyId, tokens}
 
 /// The certificate asset name for step `k`: exactly one byte, big-endian.
 /// `N <= 255` is a deployment invariant.
+///
+/// > [!WARNING]
+/// > `k` must satisfy `0 <= k <= 255` (the deployment invariant `N <= 255`):
+/// > a negative or larger value does not fit in one unsigned byte and
+/// > **fails the transaction**.
 pub fn step_name(k: Int) -> AssetName {
   bytearray.from_int_big_endian(k, 1)
 }
 
 /// Decode a certificate asset name: `Some(k)` iff the name is exactly one
 /// byte. Any other name under the governed policy is not a certificate.
+///
+/// > [!CAUTION]
+/// > Returns `Some(k)` for any `k` in `0..255`, not only for steps
+/// > `<= final_step(amounts)`: bound the result against the schedule yourself.
 pub fn step_of_name(name: AssetName) -> Option<Int> {
   if bytearray.length(name) == 1 {
     Some(bytearray.to_int_big_endian(name))
@@ -41,6 +50,11 @@ pub fn amount_at(amounts: List<Int>, k: Int) -> Option<Int> {
 /// The certificate's final `step`: the number of coupon steps. A certificate
 /// reaches it only by claiming every coupon in order (I7), and it is the only
 /// step at which a retirement is admitted (§4.7).
+///
+/// > [!WARNING]
+/// > `length(amounts)` must be `<= 255`: a certificate name is one byte, so a
+/// > longer schedule's final step is unreachable, no certificate can ever
+/// > retire, and the principal stays locked in the vault.
 pub fn final_step(amounts: List<Int>) -> Int {
   list.length(amounts)
 }
@@ -53,7 +67,12 @@ pub fn encode_amount(amount: Int) -> AssetName {
 
 /// Decode a coupon asset name into its lovelace amount (§3.2). `None` when the
 /// name is not canonical decimal — the round-trip check rejects leading zeros
-/// (so `"01124"` cannot alias `"1124"`) and any non-digit byte.
+/// (so `"01124"` cannot alias `"1124"`) and any byte other than a digit or a
+/// single leading `-`.
+///
+/// > [!CAUTION]
+/// > Negative (`"-5"`) and zero (`"0"`) names decode successfully. Require
+/// > `amount > 0` if only positive coupons are meaningful.
 pub fn decode_amount(name: AssetName) -> Option<Int> {
   when int.from_utf8(name) is {
     Some(amount) ->
@@ -71,6 +90,13 @@ pub fn decode_amount(name: AssetName) -> Option<Int> {
 /// burned name is not canonical decimal — the vault fails closed rather than
 /// paying an undecodable coupon. Positive entries are ignored here; the coupon
 /// policy validates those.
+///
+/// > [!CAUTION]
+/// > The result covers the **whole transaction's** `mint`, and may be `Some(0)`
+/// > or even negative (a burned negative-named coupon subtracts). The caller
+/// > must require `> 0`, and must make sure only **one** payer per transaction
+/// > pays against it, or one burn satisfies several spends (double
+/// > satisfaction).
 pub fn total_burned(mint: Assets, cnt_policy: PolicyId) -> Option<Int> {
   dict.foldl(
     tokens(mint, cnt_policy),

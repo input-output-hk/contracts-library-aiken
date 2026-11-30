@@ -1,5 +1,15 @@
 //// Vote spend rules: tally a vote into its proposal and cancel before tally.
 //// See `docs/dao/spec.md` §3.d, §5.k and §5.m.
+////
+//// A vote is normally consumed as part of tallying its proposal: we require
+//// the matching proposal UTxO to be spent with `TallyVotes` (which counts the
+//// votes and burns the NFTs) and a refund output declared by our `out_idx`
+//// redeemer field: tagged with the vote's own output reference as inline
+//// datum, paid to the vote's recorded `stake_owner`, holding **at least** the
+//// vote UTxO's lovelace and nothing but lovelace. The stake owner may instead
+//// `Cancel` their vote at any time before that, unconditionally, as long as
+//// the vote's own NFT is burned rather than carried into an output. The
+//// validator wrapper dispatches the redeemer to the matching function below.
 
 use aiken/collection/list
 use cardano/address.{Script}
@@ -13,17 +23,6 @@ use contracts_library/dao/utils.{
   find_proposal_input, get_unique_token_name, spend_redeemer,
 }
 
-/// Spending logic for a vote artifact UTxO.
-///
-/// A vote is normally consumed as part of tallying its proposal: we require
-/// the matching proposal UTxO to be spent with `TallyVotes` (which counts the
-/// votes and burns the NFTs) and a refund output declared by our `out_idx`
-/// redeemer field: tagged with the vote's own output reference as inline
-/// datum, paid to the vote's recorded `stake_owner`, holding **at least** the
-/// vote UTxO's lovelace and nothing but lovelace. The stake owner may instead
-/// `Cancel` their vote at any time before that, unconditionally, as long as
-/// the vote's own NFT is burned rather than carried into an output. The
-/// validator wrapper dispatches the redeemer to the matching function below.
 /// Whether the vote's own NFT is burned in this transaction.
 fn nft_burned(self: Transaction, own_ref: OutputReference) -> Bool {
   let Transaction { inputs, mint, .. } = self
@@ -33,6 +32,13 @@ fn nft_burned(self: Transaction, own_ref: OutputReference) -> Bool {
   quantity_of(mint, own_hash, own_nft) == -1
 }
 
+/// `TallyVote`: the vote is consumed by its proposal's `TallyVotes`, its NFT
+/// burned and its lovelace refunded to `stake_owner` at `out_idx`.
+///
+/// > [!WARNING]
+/// > The proposal input must hold **only** its NFT and lovelace, or the
+/// > transaction **fails** (see
+/// > [`find_proposal_input`](../utils.html#find_proposal_input)).
 pub fn validate_vote_tally(
   proposal_policy: PolicyId,
   datum: VoteDatum,
@@ -88,6 +94,8 @@ pub fn validate_vote_tally(
   }
 }
 
+/// `Cancel`: the stake owner withdraws the vote before it is tallied, burning
+/// its NFT.
 pub fn validate_vote_cancel(
   datum: VoteDatum,
   own_ref: OutputReference,

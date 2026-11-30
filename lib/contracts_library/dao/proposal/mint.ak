@@ -24,8 +24,13 @@ use contracts_library/dao/utils.{
 ///   (`staked_token_policy` / `staked_token_name`) worth at least
 ///   `settings.thresholds.create`;
 /// - a proposal output at this script's address carrying the NFT and a valid
-///   initial `ProposalDatum` (Draft status, empty results, `start_time` = the
-///   transaction's validity upper bound).
+///   initial `ProposalDatum` (Draft status, `results` from the redeemer,
+///   `start_time` = the transaction's validity upper bound).
+///
+/// > [!WARNING]
+/// > `results` is taken from the redeemer without validation. If the winning
+/// > script's stake credential is not registered, its withdraw-0 cannot be
+/// > built and the proposal **can never be ended**.
 pub fn validate_create_proposal(
   settings: DaoSettings,
   staked_token_policy: assets.PolicyId,
@@ -112,6 +117,11 @@ pub fn validate_create_proposal(
 /// Validate the burning of proposal NFTs when proposals are rejected or
 /// otherwise closed. The spend branches check their own input NFT being
 /// burned, with exact policy and unique name.
+///
+/// > [!CAUTION]
+/// > Checks burn quantities only, with no authorization. Safe only when paired
+/// > with the proposal spend validator, which keeps the NFT at the script
+/// > until `RejectDraft` or `EndProposal` burns it.
 pub fn validate_finish_proposal(own_policy: assets.PolicyId, self: Transaction) {
   let burns = self.mint
     |> assets.tokens(own_policy)

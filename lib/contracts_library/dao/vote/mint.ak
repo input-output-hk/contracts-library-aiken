@@ -24,6 +24,11 @@ use contracts_library/dao/utils.{
 /// the hash of the spent stake UTxO's output reference, so every vote is
 /// globally unique (a reference is spent at most once) and the vote UTxO holds
 /// nothing but its NFT and lovelace.
+///
+/// > [!WARNING]
+/// > The proposal must be a **reference input**, and the **first** input
+/// > holding a token under `stake_policy` must be spent with `VoteProposal`;
+/// > otherwise the transaction **fails**.
 pub fn validate_mint_vote(
   stake_policy: PolicyId,
   staked_token_policy: PolicyId,
@@ -85,8 +90,13 @@ pub fn validate_mint_vote(
   }
 }
 
-/// Validate burning vote NFTs (`BurnVotes`) during a tally: every token moved
-/// under `own_policy` must be a burn of exactly one.
+/// Validate burning vote NFTs (`BurnVotes`) during a tally or a vote `Cancel`:
+/// every token moved under `own_policy` must be a burn of exactly one.
+///
+/// > [!CAUTION]
+/// > Checks burn quantities only, with no authorization. Safe only when paired
+/// > with the vote spend validator (`validate_vote_tally` /
+/// > `validate_vote_cancel`), which is the only way a vote NFT leaves its UTxO.
 pub fn validate_burn_votes(own_policy: PolicyId, self: Transaction) -> Bool {
   let burns = self.mint
     |> assets.tokens(own_policy)

@@ -15,7 +15,20 @@ use contracts_library/event_triggered/types.{CertificateDatum}
 
 /// Parse an output as a certificate UTxO: exactly one unit of exactly one
 /// step-shaped name under `policy`, with an inline `CertificateDatum`. Any
-/// other shape under the policy is not a certificate (`None`).
+/// other token shape under the policy, or a non-inline datum, is not a
+/// certificate (`None`).
+///
+/// > [!CAUTION]
+/// > Only the token shape and datum are checked, not the address, and outputs
+/// > holding the governed token in any other shape are silently skipped: an
+/// > empty result does not prove that no governed token is present. Pair the
+/// > result with an exact mint check under `policy`, and pass an
+/// > authenticated `policy`.
+///
+/// > [!WARNING]
+/// > An output with the certificate token shape whose inline datum does not
+/// > decode as `CertificateDatum` **fails the transaction** rather than
+/// > returning `None`.
 pub fn cert_of(
   output: Output,
   policy: PolicyId,
@@ -38,6 +51,9 @@ pub fn cert_of(
 }
 
 /// Every input that parses as a certificate, as `(input, step, datum)`.
+///
+/// > [!CAUTION]
+/// > Inherits the caveats of [`cert_of`](#cert_of).
 pub fn cert_inputs(
   inputs: List<Input>,
   policy: PolicyId,
@@ -54,6 +70,9 @@ pub fn cert_inputs(
 }
 
 /// Every output that parses as a certificate, as `(output, step, datum)`.
+///
+/// > [!CAUTION]
+/// > Inherits the caveats of [`cert_of`](#cert_of).
 pub fn cert_outputs(
   outputs: List<Output>,
   policy: PolicyId,

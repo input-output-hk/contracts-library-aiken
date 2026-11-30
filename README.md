@@ -16,10 +16,19 @@ Add the package to your `aiken.toml`, pinned to a release tag:
 
 ```toml
 [[dependencies]]
+name = "aiken-lang/stdlib"
+version = "v4.0.0"
+source = "github"
+
+[[dependencies]]
 name = "input-output-hk/contracts-library-aiken"
 version = "v0.1.0"
 source = "github"
 ```
+
+The package does not re-export its own `aiken-lang/stdlib` dependency, so your
+project must depend on it directly — a project created with `aiken new` already
+does. Without it, `aiken build` fails with an `unknown module` error.
 
 Then run `aiken packages fetch` (or just `aiken build`).
 

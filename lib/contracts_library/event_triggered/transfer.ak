@@ -26,6 +26,19 @@ use contracts_library/event_triggered/certificate
 use contracts_library/event_triggered/registry
 use contracts_library/event_triggered/types.{TransferParams}
 
+/// Admit the certificate move in this transaction: a same-name transfer, a
+/// one-step advance, or a retirement.
+///
+/// > [!CAUTION]
+/// > A spend with no certificate continuation passes on **any** burn under
+/// > the governed policy. Use it only alongside the bundled issuance logic,
+/// > whose `Retire` mode pins the burn to this certificate's current name.
+/// > It also assumes the CIP-113 core already checked ownership and custody.
+///
+/// > [!WARNING]
+/// > **Fails the transaction** unless exactly one registry node referencing
+/// > this transfer logic is among the reference inputs. Certificates cannot
+/// > be moved in batches: one certificate per transaction.
 pub fn validate(
   account: Credential,
   self: Transaction,

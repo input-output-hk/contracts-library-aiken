@@ -49,8 +49,13 @@ pub type DataCheck {
   BytesOfLength(Int)
 }
 
-/// Whether `data` satisfies `check`. Halts (rejects) when `data` is not of the
-/// kind `check` expects.
+/// Whether `data` satisfies `check`.
+///
+/// > [!WARNING]
+/// > `data` of the wrong kind for `check` (e.g. bytes where a constructor is
+/// > expected) **fails the transaction** rather than returning `False`, so do
+/// > not combine calls with `||` expecting a fallback; use `OneOf` for
+/// > alternatives.
 pub fn data_satisfies(data: Data, check: DataCheck) -> Bool {
   when check is {
     Anything -> True
@@ -112,6 +117,10 @@ pub fn params_valid(
 /// Every payout (an output whose payment credential differs from the wallet's)
 /// satisfies `check`, given its address and datum. The hook for custom
 /// delegated scripts.
+///
+/// > [!CAUTION]
+/// > Outputs at `wallet`'s payment credential are exempt, whatever their stake
+/// > credential, value or datum: the spend validator must constrain them.
 pub fn payout_datums_valid(
   self: Transaction,
   wallet: Credential,
@@ -132,6 +141,13 @@ pub fn payout_datums_valid(
 /// datum satisfying that credential's `DataCheck`. A datum hash or a missing
 /// datum is rejected for a listed credential: neither can be inspected, and a
 /// hash whose preimage is unknown locks the output for good.
+///
+/// > [!CAUTION]
+/// > Only the **first** rule per credential is used, and a rule keyed by
+/// > `wallet` never applies; validate `rules` with
+/// > [`params_valid`](#params_valid). Payouts to credentials without a rule
+/// > pass **unchecked**: pair with a recipient allow-list to forbid unknown
+/// > recipients.
 pub fn payouts_match_rules(
   self: Transaction,
   wallet: Credential,

@@ -14,6 +14,10 @@ use contracts_library/settings/types.{
 }
 
 /// Dispatch a `Spend` redeemer to the matching spend rule.
+///
+/// > [!CAUTION]
+/// > `validate_datum` and `apply_delay` are passed through unchecked; see
+/// > [`validate_propose`](./spend.html#validate_propose).
 pub fn reference_spend(
   propose_auth: Credential,
   apply_auth: Credential,
@@ -42,6 +46,10 @@ pub fn reference_spend(
 }
 
 /// Dispatch a `Mint` redeemer to the matching mint rule.
+///
+/// > [!WARNING]
+/// > Must share its hash with `reference_spend` (one multivalidator); see
+/// > [`validate_mint`](./mint.html#validate_mint).
 pub fn reference_mint(
   seed_utxo: OutputReference,
   apply_auth: Credential,

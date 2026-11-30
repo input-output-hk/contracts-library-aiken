@@ -32,6 +32,14 @@ use contracts_library/event_triggered/registry
 use contracts_library/event_triggered/schedule
 use contracts_library/event_triggered/types.{CertificateDatum, ThirdPartyParams}
 
+/// Admit an issuer-triggered advance or retirement of a certificate whose
+/// datum commits a payment credential.
+///
+/// > [!WARNING]
+/// > **Fails the transaction** unless exactly one registry node referencing
+/// > this third-party logic is among the reference inputs. Exactly one
+/// > certificate is handled per transaction, with a single coupon unit and no
+/// > other mint or burn under the certificate's `cnt_policy`.
 pub fn validate(
   account: Credential,
   self: Transaction,

@@ -30,6 +30,14 @@ use contracts_library/event_triggered/types.{
 }
 use contracts_library/event_triggered/vault_nft.{nft_of}
 
+/// Dispatch the claimed `MintingAction` to its mode: `Register`, `Deposit`,
+/// `Advance` or `Retire`.
+///
+/// > [!WARNING]
+/// > **Fails the transaction** unless exactly one registry node for `account`
+/// > is among the reference inputs (among the created outputs for
+/// > `Register`). Exactly one certificate is handled per transaction, and
+/// > `Deposit` requires a finite validity upper bound.
 pub fn validate(
   action: MintingAction,
   account: Credential,

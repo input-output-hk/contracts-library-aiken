@@ -17,6 +17,13 @@ use contracts_library/dao/utils.{get_unique_token_name, token_name_from_ref}
 /// unforgeable), and requires the position output to sit at this script's own
 /// address carrying that NFT and a fresh datum with no locks. Also deposits
 /// at least one staked token into the position output.
+///
+/// > [!WARNING]
+/// > `staked_token_policy` / `staked_token_name` must name a **native asset**,
+/// > not ada: the position value must have exactly three entries (lovelace,
+/// > the staked token and the NFT), which assumes the staked token is not
+/// > lovelace. The position output must also sit at `Script(own_policy)`, so the
+/// > mint and spend handlers must be the **same validator**.
 pub fn validate_create_position(
   staked_token_policy: PolicyId,
   staked_token_name: AssetName,
@@ -79,6 +86,15 @@ pub fn validate_create_position(
 /// Validate burning a stake position NFT (`CloseStakePosition`). The stake spend
 /// validator (`ClosePosition`) enforces that all locks have expired and the
 /// owner authorized; here we only require exactly one NFT to be burned.
+///
+/// > [!CAUTION]
+/// > Does not tie the burn to a specific position nor check authorization.
+/// > Safe only when paired with `validate_create_position` and
+/// > `validate_stake_close_position` under the same hash.
+///
+/// > [!WARNING]
+/// > Exactly one token under `own_policy` may move in `mint`, so only **one
+/// > position** can be closed per transaction.
 pub fn validate_close_position(own_policy: PolicyId, self: Transaction) -> Bool {
   expect [Pair(_, quantity)] = self.mint
     |> assets.tokens(own_policy)

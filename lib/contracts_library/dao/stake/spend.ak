@@ -1,6 +1,20 @@
 //// Stake-position spend rules: deposit, delegate, withdraw, close, and the
 //// proposal actions (create, cosign, vote). See `docs/dao/spec.md` §3.d and
 //// §5.b–§5.j.
+////
+//// The stake validator's own hash doubles as the stake NFT policy id, so the
+//// position UTxO holds one NFT under `own_hash`. Governance actions
+//// (`CreateProposal`, `CosignProposal`, `VoteProposal`) record locks that
+//// freeze the committed stake until the relevant proposal phase ends; the
+//// governance parameters (`settings`) are resolved from the settings UTxO by
+//// the validator wrapper, which dispatches the redeemer to the matching
+//// function below.
+////
+//// > [!WARNING]
+//// > Every action but `ClosePosition` resolves its continuation as the **first** output at the
+//// > position's address (`find_continuation_output`) and then requires it to
+//// > carry this position's NFT, so only **one position per address** can be
+//// > spent in a transaction.
 
 use aiken/collection/list
 use aiken/interval.{Finite}
@@ -18,15 +32,6 @@ use contracts_library/dao/utils.{
   find_continuation_output, get_unique_token_name, token_name_from_ref,
 }
 
-/// Spending logic for a stake position UTxO.
-///
-/// The stake validator's own hash doubles as the stake NFT policy id, so the
-/// position UTxO holds one NFT under `own_hash`. Governance actions
-/// (`CreateProposal`, `CosignProposal`, `VoteProposal`) record locks that
-/// freeze the committed stake until the relevant proposal phase ends; the
-/// governance parameters (`settings`) are resolved from the settings UTxO by
-/// the validator wrapper, which dispatches the redeemer to the matching
-/// function below.
 /// Resolve the stake position's identity: its address, value, policy id, NFT
 /// name, and staked-token balance.
 fn position(
@@ -44,6 +49,11 @@ fn position(
   (own_addr, own_value, own_hash, nft, in_stake)
 }
 
+/// `Deposit`: the owner adds staked tokens to the position; expired locks are
+/// pruned.
+///
+/// > [!WARNING]
+/// > Requires a **finite validity lower bound**, or the transaction **fails**.
 pub fn validate_stake_deposit(
   staked_token_policy: PolicyId,
   staked_token_name: AssetName,
@@ -90,6 +100,8 @@ pub fn validate_stake_deposit(
   }
 }
 
+/// `DelegateTo`: the owner sets or clears the credential that cosigns and votes
+/// on the position's behalf.
 pub fn validate_stake_delegate(
   staked_token_policy: PolicyId,
   staked_token_name: AssetName,
@@ -126,6 +138,13 @@ pub fn validate_stake_delegate(
   }
 }
 
+/// `Withdraw`: the owner takes up to the position's free (unlocked) stake;
+/// expired locks are pruned.
+///
+/// > [!WARNING]
+/// > Requires a **finite validity lower bound**, or the transaction **fails**.
+/// > Withdrawing the whole balance (`amount == in_stake`) is **rejected**: the
+/// > continuation must still hold staked tokens. Use `ClosePosition` to exit.
 pub fn validate_stake_withdraw(
   staked_token_policy: PolicyId,
   staked_token_name: AssetName,
@@ -177,6 +196,11 @@ pub fn validate_stake_withdraw(
   }
 }
 
+/// `ClosePosition`: the owner closes the position once every lock has expired,
+/// burning its NFT.
+///
+/// > [!WARNING]
+/// > Requires a **finite validity lower bound**, or the transaction **fails**.
 pub fn validate_stake_close_position(
   staked_token_policy: PolicyId,
   staked_token_name: AssetName,
@@ -201,6 +225,11 @@ pub fn validate_stake_close_position(
   }
 }
 
+/// `CreateProposal`: the owner creates a proposal backed by this position,
+/// which is locked until the end of the draft phase.
+///
+/// > [!WARNING]
+/// > Requires a **finite validity upper bound**, or the transaction **fails**.
 pub fn validate_stake_create_proposal(
   settings: DaoSettings,
   staked_token_policy: PolicyId,
@@ -257,6 +286,15 @@ pub fn validate_stake_create_proposal(
   }
 }
 
+/// `CosignProposal`: the owner (or delegatee) cosigns a draft proposal, locking
+/// the position until the end of the draft phase.
+///
+/// > [!CAUTION]
+/// > The position is locked whenever the proposal NFT is among the inputs; its
+/// > stake is not necessarily counted. The proposal side counts only the
+/// > **first** stake input (see
+/// > [`validate_cosign`](../proposal/spend.html#validate_cosign)), so spend
+/// > one cosigning position per transaction.
 pub fn validate_stake_cosign(
   settings: DaoSettings,
   staked_token_policy: PolicyId,
@@ -305,6 +343,13 @@ pub fn validate_stake_cosign(
   }
 }
 
+/// `VoteProposal`: the owner (or delegatee) votes on a proposal in its voting
+/// phase, minting a vote and locking the position until voting ends.
+///
+/// > [!WARNING]
+/// > The proposal must be a **reference input** (not spent), and the validity
+/// > range must have **finite** lower and upper bounds; otherwise the
+/// > transaction **fails**.
 pub fn validate_stake_vote(
   settings: DaoSettings,
   staked_token_policy: PolicyId,

@@ -1,6 +1,18 @@
 //// Proposal lifecycle spend rules: cosign, draft acceptance/rejection,
 //// voting-stage transitions, tally and end. See `docs/dao/spec.md` §3.d and
 //// §5.g–§5.n.
+////
+//// The proposal validator's own hash is the proposal NFT policy id, so the
+//// UTxO carries one NFT under `own_hash`. The validator wrapper dispatches the
+//// redeemer to the matching function below.
+////
+//// > [!CAUTION]
+//// > Continuing actions resolve the continuation as the **first** output at
+//// > the proposal's address and only require it to keep the NFT: its lovelace
+//// > is not compared with the input's. Most transitions are permissionless,
+//// > so whoever submits one can take any lovelace above the minimum UTxO;
+//// > `RejectDraft` and `EndProposal` release the whole UTxO. Only **one
+//// > proposal per address** can continue in a transaction.
 
 use aiken/collection/dict
 use aiken/collection/list
@@ -24,9 +36,6 @@ use contracts_library/dao/utils.{
   spend_redeemer,
 }
 
-/// Spending logic for a proposal UTxO. The proposal validator's own hash is the
-/// proposal NFT policy id, so the UTxO carries one NFT under `own_hash`. The
-/// validator wrapper dispatches the redeemer to the matching function below.
 /// Resolve the proposal's identity: its address, policy id, and NFT name.
 fn proposal_own(
   self: Transaction,
@@ -39,6 +48,13 @@ fn proposal_own(
   (own_addr, own_hash, p_id)
 }
 
+/// `Cosign`: a stake position spent with `CosignProposal` adds its stake to a
+/// draft's cosigning total, before the draft phase ends.
+///
+/// > [!CAUTION]
+/// > Only the **first** input holding a token under `stake_policy` is counted.
+/// > Other positions cosigning in the same transaction are locked by their
+/// > own validator but not added to `cosigning_stake`.
 pub fn validate_cosign(
   stake_policy: PolicyId,
   staked_token_policy: PolicyId,
@@ -74,6 +90,8 @@ pub fn validate_cosign(
   }
 }
 
+/// `AcceptDraft`: a draft whose cosigning stake reached the `accept` threshold
+/// moves to `Voting`, before the draft phase ends.
 pub fn validate_accept_draft(
   datum: ProposalDatum,
   own_ref: OutputReference,
@@ -93,6 +111,8 @@ pub fn validate_accept_draft(
   }
 }
 
+/// `RejectDraft`: a draft still pending once the draft phase is over is
+/// closed, burning its NFT.
 pub fn validate_reject_draft(
   datum: ProposalDatum,
   own_ref: OutputReference,
@@ -109,6 +129,8 @@ pub fn validate_reject_draft(
   }
 }
 
+/// `EndVotingStage`: once the voting phase is over, the proposal moves to
+/// `Tally` with every option's count at zero.
 pub fn validate_end_voting_stage(
   datum: ProposalDatum,
   own_ref: OutputReference,
@@ -129,6 +151,14 @@ pub fn validate_end_voting_stage(
   }
 }
 
+/// `TallyVotes`: votes for this proposal spent with `TallyVote` are added to
+/// the running tally and their NFTs burned, before the tally phase ends.
+///
+/// > [!WARNING]
+/// > The number of distinct vote tokens minted or burned in the transaction
+/// > must equal the votes counted for this proposal, and at least one vote is
+/// > required: tally **one proposal per transaction**, with no vote `Cancel`
+/// > mixed in, or the tally is rejected.
 pub fn validate_tally_votes(
   vote_policy: PolicyId,
   datum: ProposalDatum,
@@ -155,6 +185,13 @@ pub fn validate_tally_votes(
   }
 }
 
+/// `EndProposal`: once the tally phase is over, the poll is closed and its NFT
+/// burned; `declared` must match the winner computed from the tally.
+///
+/// > [!WARNING]
+/// > When a winner reaches the `execute` threshold, its effect script's
+/// > withdraw-0 **must** be in the transaction. A winning effect whose stake
+/// > credential is not registered makes the proposal **impossible to end**.
 pub fn validate_end_proposal(
   declared: Option<ScriptHash>,
   datum: ProposalDatum,

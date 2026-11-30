@@ -33,6 +33,15 @@ use contracts_library/event_triggered/certificate
 use contracts_library/event_triggered/schedule
 use contracts_library/event_triggered/types.{CertificateDatum, CouponParams}
 
+/// Admit this transaction's mints and burns under `own_policy`: at most one
+/// positive coupon (scheduled or graduation), any number of burns.
+///
+/// > [!CAUTION]
+/// > Burns are admitted unconditionally, so whatever pays on a burn must tie
+/// > the payout to [`total_burned`](./schedule.html#total_burned). This
+/// > policy does not authorize the claimant: it relies on
+/// > `params.cip_policy` being the governed policy, whose minting logic checks
+/// > the holder or issuer.
 pub fn validate(
   self: Transaction,
   own_policy: PolicyId,

@@ -4,6 +4,10 @@ use aiken/crypto.{ScriptHash, VerificationKeyHash}
 
 /// The wallet's self-governing config, stored in the `current` field of the
 /// settings UTxO datum so it is updatable without redeploying consumers.
+///
+/// > [!WARNING]
+/// > `threshold` must satisfy `0 < threshold <=` the number of distinct
+/// > `members`; otherwise every `Spend` is **rejected**.
 pub type WalletConfig {
   /// The n signers of the base M-of-N floor.
   members: List<VerificationKeyHash>,

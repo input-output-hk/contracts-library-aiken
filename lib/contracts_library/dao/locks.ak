@@ -39,11 +39,19 @@ pub fn locked_stake(locks: List<Lock>) -> Int {
 }
 
 /// Stake free to withdraw: `total` minus the frozen amount.
+///
+/// > [!CAUTION]
+/// > Expired locks count too: call [`prune_expired`](#prune_expired) first,
+/// > or stake whose locks have expired stays frozen.
 pub fn free_stake(total: Int, locks: List<Lock>) -> Int {
   total - locked_stake(locks)
 }
 
 /// Does any lock reference `proposal_id`?
+///
+/// > [!CAUTION]
+/// > Expired locks count too: call [`prune_expired`](#prune_expired) first if
+/// > only live locks should matter.
 pub fn has_proposal(locks: List<Lock>, proposal_id: ByteArray) -> Bool {
   list.any(locks, fn(lock) { lock.proposal_id == proposal_id })
 }

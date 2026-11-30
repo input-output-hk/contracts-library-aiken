@@ -21,6 +21,19 @@ use contracts_library/smart_wallet/types.{WalletDatum}
 /// delegated scripts (`spenders` and `depositors`) are all published in this
 /// transaction and still registered once its certificates are applied. The
 /// wallet's `admin` must authorize the mint.
+///
+/// > [!CAUTION]
+/// > `seed_utxo` and `wallet_token_name` must be **parameters** of the
+/// > validator, so the policy can mint only once. Taken from a redeemer, the
+/// > policy can mint again, producing several wallet NFTs that the NFT-based
+/// > lookups cannot tell apart.
+///
+/// > [!WARNING]
+/// > The wallet output must sit at `Script(own_policy)`: the mint and spend
+/// > handlers must be the **same validator**, or the wallet lands at a script
+/// > that cannot spend it. Only the payment credential is checked; the stake
+/// > credential chosen at mint is permanent, since every later path requires
+/// > the same address.
 pub fn validate_mint(
   seed_utxo: OutputReference,
   out_ix: Int,
@@ -82,6 +95,12 @@ pub fn validate_mint(
 /// Requires exactly one token under the own policy to be burned. The burn only
 /// matters alongside a `Close` spend, whose `validate_close` enforces the
 /// `admin` authorization.
+///
+/// > [!CAUTION]
+/// > Enforces no authorization and no token name: whoever holds a token under
+/// > `own_policy` can burn it. Safe only if your spend validator lets the NFT
+/// > leave the wallet UTxO through an admin-authorized `Close` alone
+/// > ([`validate_close`](./checks.html#validate_close)).
 pub fn validate_burn(own_policy: PolicyId, self: Transaction) -> Bool {
   let Transaction { mint, .. } = self
 

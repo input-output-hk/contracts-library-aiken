@@ -53,6 +53,12 @@ pub fn params_valid(interval: Int, max_spend: Lovelace) -> Bool {
 ///
 /// `tx_spend` is the wallet's net lovelace outflow (`input - output` summed at
 /// the wallet credential).
+///
+/// > [!WARNING]
+/// > Both validity bounds must be **finite**, `wallet` must be a `Script`
+/// > credential, and the transaction must carry an NFT-bearing wallet input
+/// > **and** output whose `spenders` map lists `own_hash` with a
+/// > `SpendingPeriodState`; otherwise the transaction **fails**.
 pub fn validate_withdraw(
   self: Transaction,
   wallet: Credential,

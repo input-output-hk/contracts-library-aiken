@@ -6,6 +6,11 @@
 /// `current` is the active value. `next` is a proposed new value
 /// that, if present alongside `next_apply`, can be committed after
 /// the specified time.
+///
+/// > [!WARNING]
+/// > `current` is opaque `Data`. A consumer casts it to its own type with
+/// > `expect`, so a value of an unexpected shape **fails the transaction**
+/// > rather than rejecting cleanly.
 pub type SettingsDatum {
   current: Data,
   next: Option<Data>,

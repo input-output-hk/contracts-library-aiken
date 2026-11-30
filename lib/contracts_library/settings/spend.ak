@@ -16,6 +16,17 @@ use contracts_library/settings/utils.{expect_continuation}
 /// ledger only includes a transaction whose range covers the actual slot, so
 /// the upper bound cannot be chosen before the proposal lands on-chain
 /// (spec §5.b, §6.a).
+///
+/// > [!WARNING]
+/// > The validity range must have a **finite upper bound**, and the
+/// > continuation datum must carry both `next` and `next_apply`; otherwise the
+/// > transaction **fails**.
+///
+/// > [!CAUTION]
+/// > `validate_datum` is the only shape check on proposed values: a permissive
+/// > predicate lets governance commit a value that consumers' `expect` casts
+/// > then reject. `apply_delay` is trusted as given (a negative delay allows an
+/// > immediate apply), and a pending proposal is silently overwritten.
 pub fn validate_propose(
   auth: Credential,
   apply_delay: Int,
@@ -51,6 +62,10 @@ pub fn validate_propose(
 
 /// Validate applying a previously proposed setting.
 ///
+/// > [!WARNING]
+/// > The validity range must have a **finite lower bound** and the input must
+/// > hold a pending proposal (`next` and `next_apply`); otherwise the
+/// > transaction **fails**.
 pub fn validate_apply(
   auth: Credential,
   datum: Option<SettingsDatum>,
@@ -90,6 +105,11 @@ pub fn validate_apply(
 
 /// Validate closing the settings contract by burning the NFT.
 ///
+/// > [!WARNING]
+/// > Closing burns the one-shot NFT, and the instance can never be relaunched:
+/// > every consumer that reads it (`get_settings_datum`, `get_registry`,
+/// > forwarders, migrations) **fails permanently**. Never close a settings
+/// > instance others depend on.
 pub fn validate_close(
   auth: Credential,
   own_ref: OutputReference,

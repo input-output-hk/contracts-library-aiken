@@ -19,6 +19,12 @@ use cardano/transaction.{Output, Transaction}
 use contracts_library/authorization.{is_authorized}
 use contracts_library/event_triggered/types.{VaultNftParams}
 
+/// Admit minting exactly one unit of one name under `own_policy`, authorized
+/// by `params.authority`; burns are refused.
+///
+/// > [!CAUTION]
+/// > Does not check where the NFT goes, its datum, or that the name was never
+/// > minted before: a vault's authenticity rests entirely on the authority.
 pub fn validate(
   self: Transaction,
   own_policy: PolicyId,
@@ -35,6 +41,10 @@ pub fn validate(
 /// unit of exactly one name. Shared by the deposit check (`issuance`) and the
 /// vault validator: a UTxO at the vault address without this NFT is not a
 /// vault.
+///
+/// > [!CAUTION]
+/// > Only proves the token shape, not the address: also authenticate the
+/// > UTxO's address (or use the spending validator's `own_ref`).
 pub fn nft_of(output: Output, nft_cs: PolicyId) -> Option<ByteArray> {
   when dict.to_pairs(tokens(output.value, nft_cs)) is {
     [Pair(name, 1)] -> Some(name)

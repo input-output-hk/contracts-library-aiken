@@ -194,6 +194,15 @@ pub type VaultNftParams {
 /// Compile-time parameters of one vault's coupon policy (§4.4, §4.5, §4.6,
 /// §4.7). The policy is a plain native mint policy outside the issuance
 /// dependency cone, so it bakes the governed `cip_policy` directly.
+///
+/// > [!CAUTION]
+/// > None of these fields is cross-checked on-chain. `principal` must equal
+/// > `MintingParams.principal`, and each vault's `cnt_policy` must be this
+/// > policy's hash. `interval` must be positive, or every coupon becomes
+/// > claimable at once. `amounts` must be non-empty (otherwise a step-`0`
+/// > certificate can retire immediately) and contain only positive values.
+/// > See also [`final_step`](./schedule.html#final_step) for its maximum
+/// > length.
 pub type CouponParams {
   CouponParams {
     /// The bond's governed policy — the certificate asset the claim anchor
@@ -201,8 +210,8 @@ pub type CouponParams {
     cip_policy: PolicyId,
     /// The unit principal, in lovelace — the name of the graduation coupon.
     principal: Int,
-    /// The constant number of lovelace-seconds between steps: step `k` opens
-    /// at `start + k * interval`.
+    /// The constant number of POSIX milliseconds between steps: step `k`
+    /// opens at `start + k * interval`.
     interval: Int,
     /// The per-step coupon amounts; `length(amounts)` is the final step `N`.
     amounts: List<Int>,

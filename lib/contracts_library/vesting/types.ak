@@ -14,6 +14,17 @@ pub type VestedAsset {
 
 /// Immutable vesting state. Written once at lock time; every continuing output
 /// must reproduce it verbatim. Times are POSIX **milliseconds**.
+///
+/// > [!WARNING]
+/// > Nothing on-chain checks a lock. Lock with an **inline** datum and
+/// > `start_time < end_time < recovery_time`: with a datum hash `Claim` always
+/// > fails, and with `start_time >= end_time` the UTxO can be neither claimed
+/// > nor cancelled (**permanently locked**).
+///
+/// > [!CAUTION]
+/// > Only the assets listed in `vesting`, up to each `total`, are
+/// > schedule-protected; anything else locked alongside them can be taken by
+/// > the beneficiary on the first claim.
 pub type VestingDatum {
   /// Who may claim. A key authorizes by signing; a script by being invoked.
   beneficiary: Credential,

@@ -13,6 +13,18 @@ use contracts_library/vesting/types.{VestedAsset, VestingDatum}
 
 /// Full validation of a `Claim`. `own_input` is the contract UTxO being spent
 /// (its address gives this script's payment credential).
+///
+/// > [!CAUTION]
+/// > `datum` must be the decoded datum of `own_input`, and `own_input` the
+/// > output of the input being spent; neither is cross-checked. Only the assets
+/// > listed in `vesting`, up to `total - vested`, are protected: surplus,
+/// > unlisted tokens and unlisted ada can be claimed **immediately**.
+///
+/// > [!WARNING]
+/// > Fails the transaction (never returns `False`) on an unauthorized
+/// > beneficiary, a malformed schedule or bundle, a validity range without a
+/// > **finite lower bound**, or a datum-hash input: a UTxO locked with a datum
+/// > hash can never be claimed.
 pub fn validate_claim(
   datum: VestingDatum,
   own_input: Output,
@@ -64,6 +76,16 @@ pub fn validate_claim(
 
 /// Full validation of a `Cancel`. After `recovery_time` the `locker` may
 /// recover whatever remains; no continuing output is required. See spec §4.3.
+///
+/// > [!CAUTION]
+/// > `datum` must be the spent UTxO's datum (not cross-checked). No output is
+/// > constrained: the locker takes everything, **including vested but
+/// > unclaimed** funds.
+///
+/// > [!WARNING]
+/// > Fails the transaction on an unauthorized locker or a schedule without
+/// > `start_time < end_time < recovery_time`: a UTxO locked with such a
+/// > schedule can **never** be cancelled.
 pub fn validate_cancel(datum: VestingDatum, tx: Transaction) -> Bool {
   let Transaction { validity_range, extra_signatories, withdrawals, .. } = tx
 
@@ -85,7 +107,11 @@ pub fn validate_cancel(datum: VestingDatum, tx: Transaction) -> Bool {
 /// and the schedule `[start, end]`. Floored, so it never over-releases, and
 /// non-decreasing in `now`. See spec §3.3.
 ///
-/// Caller guarantees `start < end`.
+/// > [!CAUTION]
+/// > Never fails, and assumes `start < end` and `total >= 0` without checking.
+/// > With `start >= end` it releases **everything at once** after `start`, and
+/// > with a negative `total` the floor no longer prevents over-release.
+/// > Validate the schedule and bundle first.
 pub fn vested_quantity(total: Int, start: Int, end: Int, now: Int) -> Int {
   if now <= start {
     0
@@ -100,6 +126,10 @@ pub fn vested_quantity(total: Int, start: Int, end: Int, now: Int) -> Int {
 /// ascending (byte-wise, policy first) and every `total` is non-negative.
 /// Strict ordering rules out duplicate assets, which would otherwise each be
 /// checked on their own and protect only one copy. See spec §3.1.
+///
+/// > [!CAUTION]
+/// > An empty bundle is well-formed (and protects nothing), and the locked
+/// > value is not checked against the totals.
 pub fn bundle_well_formed(vesting: List<VestedAsset>) -> Bool {
   when vesting is {
     [] -> True

@@ -35,6 +35,14 @@ pub fn initial_state_valid(data: Data) -> Bool {
 /// upper bound cannot push the next allowed spend past that horizon. Reads the
 /// current state from the wallet input datum and the next state from the wallet
 /// output datum, so the state transition is enforced end-to-end by this script.
+///
+/// > [!WARNING]
+/// > Both validity bounds must be **finite**, `wallet` must be a `Script`
+/// > credential, and the transaction must carry an NFT-bearing wallet input
+/// > **and** output whose `spenders` map lists `own_hash` with a
+/// > `SpendingWindowState`; otherwise the transaction **fails**. `window` is
+/// > not validated: below one slot length a valid validity range can never be
+/// > that narrow, and **every spend is rejected**.
 pub fn validate_withdraw(
   self: Transaction,
   wallet: Credential,

@@ -17,6 +17,18 @@ use contracts_library/settings/types.{SettingsDatum}
 /// the seed UTxO to be spent, the continuation output at `out_ix`
 /// to carry the NFT with the expected address, a valid initial
 /// datum, and the caller to be authorized.
+///
+/// > [!CAUTION]
+/// > `seed_utxo` and `settings_token_name` must be **parameters** of the
+/// > validator, so the policy can mint only once. Taken from a redeemer, the
+/// > policy can mint again and consumers that locate the settings by NFT can
+/// > be handed a forged datum.
+///
+/// > [!WARNING]
+/// > The NFT is sent to `Script(own_policy)`: the mint and spend handlers must
+/// > be the **same validator**, or the settings UTxO lands at a script that
+/// > cannot spend it and can never be updated. Only the payment credential is
+/// > checked; the stake credential is free and permanent.
 pub fn validate_mint(
   seed_utxo: OutputReference,
   auth: Credential,
@@ -74,6 +86,11 @@ pub fn validate_mint(
 /// Validate a settings NFT burn.
 ///
 /// Requires exactly one token to be burned under the own policy.
+///
+/// > [!CAUTION]
+/// > No authorization and no token-name check: whoever holds a token under
+/// > `own_policy` may burn it. This is safe only while the token is locked at
+/// > a script whose spend path requires authorization (settings `Close`).
 pub fn validate_burn(own_policy: PolicyId, self: Transaction) {
   let Transaction { mint, .. } = self
 

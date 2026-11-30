@@ -25,6 +25,14 @@ use cardano/assets.{Lovelace}
 /// - `VerificationKey(hash)` → `hash` must appear in `extra_signatories`.
 /// - `Script(hash)` → a withdrawal keyed by that script credential must be
 ///   present (withdraw-0 pattern), which means the script ran and approved.
+///
+/// > [!CAUTION]
+/// > A `Script` authorizer is satisfied by the mere **presence** of a
+/// > withdrawal for its credential: nothing here checks *what* that script
+/// > validated. One withdraw-0 satisfies **every** `is_authorized` check for
+/// > that credential in the transaction, and a script whose withdraw handler
+/// > accepts unconditionally authorizes anything. The authorizing script must
+/// > inspect the transaction and approve every action that relies on it.
 pub fn is_authorized(
   authorizer: Credential,
   extra_signatories: List<VerificationKeyHash>,

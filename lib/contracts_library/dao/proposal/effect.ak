@@ -31,9 +31,15 @@ use contracts_library/dao/utils.{spend_redeemer}
 /// winner — as enforced by the pinned proposal validator — is this script?
 /// Designed for candidates running under the withdraw-0 convention.
 ///
-/// `proposal_policy` must be pinned at compile time (the proposal validator's
-/// own hash); deriving it from transaction data would let anyone forge an
-/// approving poll.
+/// > [!CAUTION]
+/// > `proposal_policy` must be pinned at compile time (the proposal
+/// > validator's own hash); deriving it from transaction data would let anyone
+/// > forge an approving poll. Even then, this only proves that *some* poll
+/// > declared this script the winner: it does not say which poll, and it does
+/// > not tie the redeemer, outputs or submitter to anything that was voted
+/// > (`EndProposal` is permissionless, and any later poll listing this script
+/// > can trigger it again). Put every limit of the effect (recipients,
+/// > amounts, one-shot) in the script's own parameters.
 pub fn am_i_the_winner(
   proposal_policy: PolicyId,
   own_hash: ScriptHash,

@@ -20,6 +20,14 @@ use contracts_library/smart_wallet/utils
 /// Base M-of-N floor: reads the wallet config (members + threshold) from the
 /// settings UTxO and asserts at least `threshold` of `members` signed. The
 /// spending validator stays agnostic of how members and threshold are sourced.
+///
+/// > [!WARNING]
+/// > Reads the config through
+/// > [`get_wallet_config`](./utils.html#get_wallet_config): the settings UTxO
+/// > must be a **reference input** whose `current` decodes to `WalletConfig`,
+/// > or the transaction **fails**. See
+/// > [`get_settings_datum`](../settings/utils.html#get_settings_datum) for how
+/// > `settings_policy` must be sourced.
 pub fn signed_m_of_n(
   self: Transaction,
   settings_policy: PolicyId,
@@ -94,6 +102,13 @@ pub fn withdrawals_published(
 /// published in this transaction, i.e. registered **and** witnessed by its
 /// matching `Publish` redeemer. Scripts present in `old` are assumed already
 /// published and are skipped here.
+///
+/// > [!CAUTION]
+/// > Only *added* hashes are checked. Pair it with
+/// > [`withdrawals_kept_unchanged`](#withdrawals_kept_unchanged) (or a kept
+/// > script's `Data` can change without its `publish` handler validating it),
+/// > [`withdrawals_removed_unregistered`](#withdrawals_removed_unregistered)
+/// > and [`keys_unique`](#keys_unique).
 pub fn withdrawals_added_published(
   old: Pairs<ScriptHash, Data>,
   new: Pairs<ScriptHash, Data>,
@@ -265,6 +280,15 @@ fn published_in_tx(hash: ScriptHash, self: Transaction) -> Bool {
 /// is rejected: without the NFT it could never be spent and would permanently
 /// lock funds. Spender `Data` may change: each spender script enforces its own
 /// transition.
+///
+/// > [!CAUTION]
+/// > Checks the continuation only. It does **not** check authorization
+/// > ([`signed_m_of_n`](#signed_m_of_n),
+/// > [`withdrawals_invoked`](#withdrawals_invoked)) nor that the spent input
+/// > carries the wallet NFT: without those checks anyone can spend the wallet
+/// > and the transaction still validates. `old_datum`, `old_value` and
+/// > `old_address` must come from the spent input, and `wallet_policy` must be
+/// > its script hash.
 pub fn validate_spend_continuation(
   old_datum: WalletDatum,
   old_value: Assets,
@@ -309,6 +333,17 @@ pub fn validate_spend_continuation(
 /// identifying NFT, releasing whatever funds remain, and unregisters every
 /// delegated script (`spenders` and `depositors`) so their stake deposits are
 /// refunded.
+///
+/// > [!CAUTION]
+/// > Does not check that the UTxO at `own_ref` carries the wallet NFT, nor the
+/// > name of the burned token: any single token burned under the wallet's
+/// > policy passes. Check the own input's NFT in your spend validator (the
+/// > reference validator does so before dispatching), and keep the wallet
+/// > policy minting a single NFT.
+///
+/// > [!WARNING]
+/// > Exactly one asset name may be minted or burned under the wallet's policy
+/// > in the transaction; otherwise the transaction **fails**.
 pub fn validate_close(
   admin: Credential,
   own_ref: OutputReference,
@@ -346,6 +381,12 @@ pub fn validate_close(
 /// `depositors` map, a deposit needs no approval. Any other output at the
 /// wallet's payment credential is rejected: without the NFT it could never be
 /// spent and would permanently lock funds.
+///
+/// > [!CAUTION]
+/// > Does not check that the UTxO at `own_ref` carries the wallet NFT: the
+/// > required depositors are read from that UTxO's datum. Check the own
+/// > input's NFT in your spend validator (the reference validator does so
+/// > before dispatching).
 pub fn validate_deposit(
   out_ix: Int,
   own_ref: OutputReference,
@@ -436,6 +477,17 @@ fn value_contains(superset: Assets, subset: Assets) -> Bool {
 
 /// Aggregate value across `outputs` that sit at `credential` and carry the
 /// wallet's NFT. NFT-less outputs at the wallet address are not wallet funds.
+///
+/// > [!CAUTION]
+/// > Only outputs at `credential` carrying the `wallet_token_name` NFT count.
+/// > If `credential` / `wallet_token_name` do not identify the wallet being
+/// > spent, nothing matches and the sum is zero, so a check built on it
+/// > **passes vacuously** — it enforces nothing while the transaction still
+/// > validates.
+///
+/// > [!WARNING]
+/// > `credential` must be a `Script` credential: the check `expect`s
+/// > `Script(_)` and fails otherwise.
 pub fn sum_at_credential(
   outputs: List<Output>,
   credential: Credential,

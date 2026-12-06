@@ -14,6 +14,18 @@ from 1.0 on it is a major bump. A patch release never changes a script hash.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+No on-chain changes: the compiled scripts are the same as in 0.1.0. This
+release keeps the version in step with `@contracts-library/meshjs@0.2.0`.
+
+### Changed
+
+- API docs now flag preconditions with CAUTION and WARNING alerts: CAUTION
+  where misuse still validates but enforces less, WARNING where it fails the
+  transaction or breaks the protocol. Prose that contradicted them is fixed.
+- README and the smart wallet and DAO module docs gained usage warnings.
+
 ## [0.1.0] - 2026-11-29
 
 First preview release of the on-chain library, extracted from
@@ -47,5 +59,6 @@ First preview release of the on-chain library, extracted from
 - Aiken v1.1.24, Plutus V3.
 - `aiken-lang/stdlib` v4.0.0 and `aiken-lang/fuzz` v3.0.0.
 
-[Unreleased]: https://github.com/input-output-hk/contracts-library-aiken/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/input-output-hk/contracts-library-aiken/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/input-output-hk/contracts-library-aiken/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/input-output-hk/contracts-library-aiken/releases/tag/v0.1.0

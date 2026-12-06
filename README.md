@@ -22,7 +22,7 @@ source = "github"
 
 [[dependencies]]
 name = "input-output-hk/contracts-library-aiken"
-version = "v0.1.0"
+version = "v0.2.0"
 source = "github"
 ```
 

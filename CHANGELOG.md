@@ -14,6 +14,14 @@ from 1.0 on it is a major bump. A patch release never changes a script hash.
 
 ## [Unreleased]
 
+### Added
+
+- `contracts_library/smart_wallet/withdrawal_scripts/lovelace_floor_logic`:
+  the predicates behind a stateless `lovelace_floor` withdraw-0 spender that
+  keeps a minimum lovelace balance in the wallet. The minimum is the `current`
+  value of a Settings instance, so it is lowered (or raised) only by a Settings
+  propose/apply, after the Settings delay. Unit and property tests included.
+
 ## [0.2.0] - 2026-12-06
 
 No on-chain changes: the compiled scripts are the same as in 0.1.0. This
